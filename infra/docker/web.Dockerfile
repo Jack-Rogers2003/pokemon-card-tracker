@@ -1,5 +1,5 @@
 FROM node:26-alpine AS build
-RUN corepack enable
+RUN npm install -g pnpm@10.12.1
 WORKDIR /repo
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY apps/web/package.json apps/web/package.json
