@@ -1,0 +1,11 @@
+{
+  "folders": [
+    { "name": "root", "path": "." },
+    { "name": "web", "path": "apps/web" },
+    { "name": "api", "path": "apps/api" },
+    { "name": "infra", "path": "infra" }
+  ],
+  "settings": {
+    "files.exclude": { "**/node_modules": true, "**/.venv": true, "**/__pycache__": true }
+  }
+}

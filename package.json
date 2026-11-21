@@ -1,0 +1,11 @@
+{
+  "name": "card-tracker",
+  "private": true,
+  "packageManager": "pnpm@10.12.1",
+  "scripts": {
+    "web:dev": "pnpm --filter @card-tracker/web dev",
+    "web:lint": "pnpm --filter @card-tracker/web lint",
+    "web:test": "pnpm --filter @card-tracker/web test",
+    "web:storybook": "pnpm --filter @card-tracker/web storybook"
+  }
+}

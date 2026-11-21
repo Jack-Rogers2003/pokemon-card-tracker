@@ -1,0 +1,15 @@
+# Not part of kustomization; run manually: kubectl apply -f infra/k8s/sync-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata: { name: cards-sync, namespace: card-tracker }
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: sync
+          image: card-tracker-api:dev
+          imagePullPolicy: Never
+          command: ["cards-sync", "--languages", "en", "--max-sets", "2"]
+          envFrom: [{ secretRef: { name: card-tracker } }]
+          env: [{ name: CARDS_LOCAL_IMAGE_DIR, value: /data/images }]

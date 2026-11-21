@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: cards
+      POSTGRES_PASSWORD: cards
+      POSTGRES_DB: cards
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cards"]
+      interval: 5s
+      retries: 10
+    ports: ["5432:5432"]
+
+  api:
+    build: { context: ., dockerfile: infra/docker/api.Dockerfile }
+    environment:
+      CARDS_DATABASE_URL: postgresql+psycopg://cards:cards@db:5432/cards
+      CARDS_JWT_SECRET: dev-only-change-me
+      CARDS_LOCAL_IMAGE_DIR: /data/images
+    volumes: ["./data/images:/data/images"]
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["8000:8000"]
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/docker/web.Dockerfile
+      args:
+        VITE_API_URL: http://localhost:8000
+        VITE_IMAGE_BASE_URL: http://localhost:8000/images
+    depends_on: [api]
+    ports: ["8080:80"]
+
+  sync:
+    profiles: [sync]
+    build: { context: ., dockerfile: infra/docker/api.Dockerfile }
+    entrypoint: ["cards-sync"]
+    command: ["--languages", "en", "--max-sets", "2"]
+    environment:
+      CARDS_DATABASE_URL: postgresql+psycopg://cards:cards@db:5432/cards
+      CARDS_LOCAL_IMAGE_DIR: /data/images
+    volumes: ["./data/images:/data/images"]
+    depends_on: { db: { condition: service_healthy } }
+
+volumes:
+  pgdata:
