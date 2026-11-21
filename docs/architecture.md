@@ -2,7 +2,7 @@
 
 ## API (hexagonal)
 
-```
+```text
 adapters/inbound   FastAPI routes, CLI (cards-sync)      ─┐
 adapters/outbound  SQLAlchemy, TCGdex, R2/local, JWT      ├─ depend inward only
 application        services + ports (Protocols)           │
@@ -25,3 +25,16 @@ Keep simple CRUD thin; use ports where there is a real seam to swap (TCGdex, ima
 ## Scanner (later)
 
 Add a `Matcher` port in `application/ports.py`, a CLIP adapter under `adapters/outbound`, and keep the index file in R2.
+
+## Code quality
+
+| Area | Tools |
+|---|---|
+| TypeScript | Biome (format, lint, imports), ESLint with type-aware rules, `tsc` |
+| Python | Ruff (lint, format), `ty`, import-linter |
+| YAML, workflows | yamllint, actionlint |
+| Docker, Kubernetes | hadolint, kubeconform |
+| Markdown | markdownlint-cli2 |
+
+Run locally with `make lint`; auto-fix with `make format`. Install the git hook once with
+`uv tool install pre-commit && pre-commit install`. All of it also runs in CI.

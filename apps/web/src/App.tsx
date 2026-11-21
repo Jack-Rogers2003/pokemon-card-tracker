@@ -11,7 +11,11 @@ import { WelcomePage } from "./pages/WelcomePage";
 function RequireAuth({ children }: { children: ReactNode }) {
   const { isAuthenticated } = useAuth();
   const location = useLocation();
-  return isAuthenticated ? children : <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  return isAuthenticated ? (
+    children
+  ) : (
+    <Navigate to="/login" replace state={{ from: location.pathname }} />
+  );
 }
 
 export function App() {
@@ -20,7 +24,14 @@ export function App() {
       <Route element={<Layout />}>
         <Route index element={<WelcomePage />} />
         <Route path="browse" element={<BrowsePage />} />
-        <Route path="collection" element={<RequireAuth><CollectionPage /></RequireAuth>} />
+        <Route
+          path="collection"
+          element={
+            <RequireAuth>
+              <CollectionPage />
+            </RequireAuth>
+          }
+        />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

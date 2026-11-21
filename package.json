@@ -6,6 +6,11 @@
     "web:dev": "pnpm --filter @card-tracker/web dev",
     "web:lint": "pnpm --filter @card-tracker/web lint",
     "web:test": "pnpm --filter @card-tracker/web test",
+    "format": "biome check --write",
+    "lint:biome": "biome ci",
     "web:storybook": "pnpm --filter @card-tracker/web storybook"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.8"
   }
 }

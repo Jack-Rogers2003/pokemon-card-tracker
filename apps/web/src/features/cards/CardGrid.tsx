@@ -47,6 +47,7 @@ export function CardGrid({ cards, statuses, onStatusChange, onOpen, onEndReached
     overscan: 4,
     scrollMargin: offset,
   });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-measure rows when their height changes
   useEffect(() => {
     virtualizer.measure();
   }, [rowHeight, virtualizer]);
@@ -84,11 +85,16 @@ export function CardGrid({ cards, statuses, onStatusChange, onOpen, onEndReached
   );
 }
 
+const SKELETON_IDS = Array.from({ length: 12 }, (_, i) => `skeleton-${i}`);
+
 export function CardGridSkeleton() {
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6" aria-hidden="true">
-      {Array.from({ length: 12 }, (_, i) => (
-        <div key={i} className="p-2">
+    <div
+      className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+      aria-hidden="true"
+    >
+      {SKELETON_IDS.map((id) => (
+        <div key={id} className="p-2">
           <div className="aspect-[5/7] animate-pulse rounded-xl bg-slate-200" />
           <div className="mt-2 h-4 w-2/3 animate-pulse rounded bg-slate-200" />
           <div className="mt-2 h-8 animate-pulse rounded-lg bg-slate-200" />

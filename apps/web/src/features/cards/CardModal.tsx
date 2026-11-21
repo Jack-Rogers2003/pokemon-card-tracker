@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { IMAGE_BASE_URL, type Card, type CardStatus } from "../../api/client";
+import { type Card, type CardStatus, IMAGE_BASE_URL } from "../../api/client";
 import { CheckIcon, CloseIcon, StarIcon } from "../../components/Icons";
 
 interface Props {
@@ -15,10 +15,12 @@ export function CardModal({ card, status, onStatusChange, onClose }: Props) {
     ref.current?.showModal();
   }, []);
 
-  const src = card.image_hires_url ?? (card.image_path ? `${IMAGE_BASE_URL}/${card.image_path}` : null);
+  const src =
+    card.image_hires_url ?? (card.image_path ? `${IMAGE_BASE_URL}/${card.image_path}` : null);
   const toggle = (option: CardStatus) => () => onStatusChange(status === option ? null : option);
 
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: backdrop click is a convenience; Esc closes a modal dialog natively
     <dialog
       ref={ref}
       onClose={onClose}
@@ -32,7 +34,9 @@ export function CardModal({ card, status, onStatusChange, onClose }: Props) {
           {src ? (
             <img src={src} alt={card.name} className="mx-auto max-h-[70vh] rounded-xl shadow-2xl" />
           ) : (
-            <div className="grid aspect-[5/7] place-items-center rounded-xl bg-slate-800 text-slate-400">No image</div>
+            <div className="grid aspect-[5/7] place-items-center rounded-xl bg-slate-800 text-slate-400">
+              No image
+            </div>
           )}
         </div>
         <div className="flex flex-col p-6">
@@ -58,7 +62,9 @@ export function CardModal({ card, status, onStatusChange, onClose }: Props) {
               aria-pressed={status === "have"}
               onClick={toggle("have")}
               className={`inline-flex h-11 items-center justify-center gap-2 rounded-lg font-medium ring-1 transition ${
-                status === "have" ? "bg-emerald-600 text-white ring-emerald-600" : "bg-white ring-slate-300 hover:bg-slate-50"
+                status === "have"
+                  ? "bg-emerald-600 text-white ring-emerald-600"
+                  : "bg-white ring-slate-300 hover:bg-slate-50"
               }`}
             >
               <CheckIcon /> {status === "have" ? "In collection" : "I have this"}
@@ -68,7 +74,9 @@ export function CardModal({ card, status, onStatusChange, onClose }: Props) {
               aria-pressed={status === "want"}
               onClick={toggle("want")}
               className={`inline-flex h-11 items-center justify-center gap-2 rounded-lg font-medium ring-1 transition ${
-                status === "want" ? "bg-amber-400 text-amber-950 ring-amber-400" : "bg-white ring-slate-300 hover:bg-slate-50"
+                status === "want"
+                  ? "bg-amber-400 text-amber-950 ring-amber-400"
+                  : "bg-white ring-slate-300 hover:bg-slate-50"
               }`}
             >
               <StarIcon /> {status === "want" ? "On wishlist" : "I want this"}

@@ -1,0 +1,3 @@
+ignored:
+  - DL3008   # pin apt versions (not used)
+  - DL3013   # pin pip versions (uv.lock is the source of truth)

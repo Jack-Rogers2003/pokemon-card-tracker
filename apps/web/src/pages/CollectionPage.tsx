@@ -35,7 +35,9 @@ export function CollectionPage() {
               aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
               className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
-                tab === t.id ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
+                tab === t.id
+                  ? "bg-white text-slate-900 shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               {t.label} <span className="ml-1 text-slate-400">{counts[t.id]}</span>
@@ -47,11 +49,15 @@ export function CollectionPage() {
       {isLoading ? (
         <CardGridSkeleton />
       ) : isError ? (
-        <p role="alert" className="py-20 text-center text-slate-600">Could not load your collection.</p>
+        <p role="alert" className="py-20 text-center text-slate-600">
+          Could not load your collection.
+        </p>
       ) : cards.length === 0 ? (
         <div className="rounded-2xl border-2 border-dashed border-slate-300 py-20 text-center">
           <p className="text-lg font-medium">{EMPTY[tab]}</p>
-          <Link to="/browse" className={`${buttonClass("primary")} mt-6`}>Browse cards</Link>
+          <Link to="/browse" className={`${buttonClass("primary")} mt-6`}>
+            Browse cards
+          </Link>
         </div>
       ) : (
         <CardGrid

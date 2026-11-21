@@ -17,7 +17,13 @@ const meta = {
       image_hires_url: null,
     },
   },
-  decorators: [(Story) => <div className="w-48"><Story /></div>],
+  decorators: [
+    (Story) => (
+      <div className="w-48">
+        <Story />
+      </div>
+    ),
+  ],
 } satisfies Meta<typeof CardTile>;
 export default meta;
 

@@ -1,4 +1,4 @@
-import { useState, type SyntheticEvent } from "react";
+import { type SyntheticEvent, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
@@ -64,7 +64,14 @@ export function RegisterPage() {
     <AuthShell
       title="Create your account"
       subtitle="Start tracking your collection in under a minute."
-      footer={<>Already have an account? <Link to="/login" className="font-medium text-indigo-600 hover:text-indigo-500">Log in</Link></>}
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link to="/login" className="font-medium text-indigo-600 hover:text-indigo-500">
+            Log in
+          </Link>
+        </>
+      }
     >
       <form onSubmit={(e) => void submit(e)} className="space-y-5" noValidate>
         <FormError message={error} />
@@ -91,10 +98,15 @@ export function RegisterPage() {
             <div className="mt-2" aria-live="polite">
               <div className="flex gap-1.5" aria-hidden="true">
                 {[1, 2, 3].map((n) => (
-                  <span key={n} className={`h-1.5 flex-1 rounded-full ${strength >= n ? STRENGTH[strength].color : "bg-slate-200"}`} />
+                  <span
+                    key={n}
+                    className={`h-1.5 flex-1 rounded-full ${strength >= n ? STRENGTH[strength].color : "bg-slate-200"}`}
+                  />
                 ))}
               </div>
-              <p className={`mt-1.5 text-sm ${STRENGTH[strength].text}`}>{STRENGTH[strength].label}</p>
+              <p className={`mt-1.5 text-sm ${STRENGTH[strength].text}`}>
+                {STRENGTH[strength].label}
+              </p>
             </div>
           )}
         </div>
@@ -107,7 +119,13 @@ export function RegisterPage() {
           onBlur={() => setTouched((t) => ({ ...t, confirm: true }))}
           error={confirmError}
         />
-        <Button type="submit" size="lg" loading={loading} disabled={!valid || loading} className="w-full">
+        <Button
+          type="submit"
+          size="lg"
+          loading={loading}
+          disabled={!valid || loading}
+          className="w-full"
+        >
           Create account
         </Button>
       </form>

@@ -1,4 +1,4 @@
-import { IMAGE_BASE_URL, type Card, type CardStatus } from "../../api/client";
+import { type Card, type CardStatus, IMAGE_BASE_URL } from "../../api/client";
 import { CheckIcon, StarIcon } from "../../components/Icons";
 
 interface Props {
@@ -17,7 +17,15 @@ const ACTIVE: Record<CardStatus, string> = {
   want: "bg-amber-400 text-amber-950 ring-amber-400",
 };
 
-function StatusButton({ option, current, onClick }: { option: CardStatus; current?: CardStatus; onClick: () => void }) {
+function StatusButton({
+  option,
+  current,
+  onClick,
+}: {
+  option: CardStatus;
+  current?: CardStatus;
+  onClick: () => void;
+}) {
   const active = current === option;
   return (
     <button
@@ -60,7 +68,9 @@ export function CardTile({ card, status, onStatusChange, onOpen }: Props) {
           )}
         </div>
         {status && (
-          <span className={`absolute top-2 left-2 rounded-full px-2 py-0.5 text-[11px] font-semibold shadow ${BADGE[status]}`}>
+          <span
+            className={`absolute top-2 left-2 rounded-full px-2 py-0.5 text-[11px] font-semibold shadow ${BADGE[status]}`}
+          >
             {status === "have" ? "Owned" : "Wanted"}
           </span>
         )}

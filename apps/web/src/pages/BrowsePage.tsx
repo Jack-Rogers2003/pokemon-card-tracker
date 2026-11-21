@@ -25,7 +25,8 @@ export function BrowsePage() {
   const [selected, setSelected] = useState<Card | null>(null);
   const query = useDebounced(search.trim());
 
-  const { cards, isLoading, isError, isFetching, isFetchingNextPage, hasNextPage, fetchNextPage } = useCards(language, query);
+  const { cards, isLoading, isError, isFetching, isFetchingNextPage, hasNextPage, fetchNextPage } =
+    useCards(language, query);
   const { statuses, counts, setStatus } = useCollection();
 
   return (
@@ -33,9 +34,16 @@ export function BrowsePage() {
       <div className="pt-8 pb-4">
         <h1 className="text-3xl font-bold tracking-tight">Browse cards</h1>
         <p className="mt-1 text-slate-600">
-          {isAuthenticated
-            ? `${counts.have} owned · ${counts.want} on your wishlist`
-            : <><Link to="/login" className="font-medium text-indigo-600 hover:underline">Log in</Link> to track what you own.</>}
+          {isAuthenticated ? (
+            `${counts.have} owned · ${counts.want} on your wishlist`
+          ) : (
+            <>
+              <Link to="/login" className="font-medium text-indigo-600 hover:underline">
+                Log in
+              </Link>{" "}
+              to track what you own.
+            </>
+          )}
         </p>
       </div>
 
@@ -58,7 +66,9 @@ export function BrowsePage() {
           className="h-11 rounded-lg bg-white px-3 shadow-sm ring-1 ring-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
         >
           {Object.entries(LANGUAGES).map(([code, name]) => (
-            <option key={code} value={code}>{name}</option>
+            <option key={code} value={code}>
+              {name}
+            </option>
           ))}
         </select>
         <span className="ml-auto text-sm text-slate-500" aria-live="polite">
@@ -70,15 +80,21 @@ export function BrowsePage() {
         {isLoading ? (
           <>
             <CardGridSkeleton />
-            <p className="mt-6 text-center text-sm text-slate-500">Loading cards… the server may be waking up.</p>
+            <p className="mt-6 text-center text-sm text-slate-500">
+              Loading cards… the server may be waking up.
+            </p>
           </>
         ) : isError ? (
-          <p role="alert" className="py-20 text-center text-slate-600">Could not load cards. Try again in a moment.</p>
+          <p role="alert" className="py-20 text-center text-slate-600">
+            Could not load cards. Try again in a moment.
+          </p>
         ) : cards.length === 0 ? (
           <div className="py-20 text-center">
             <p className="text-lg font-medium">No cards found</p>
             <p className="mt-1 text-slate-600">
-              {query ? `Nothing matches "${query}" in ${LANGUAGES[language] ?? language}.` : "No cards have been synced yet."}
+              {query
+                ? `Nothing matches "${query}" in ${LANGUAGES[language] ?? language}.`
+                : "No cards have been synced yet."}
             </p>
           </div>
         ) : (

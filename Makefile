@@ -1,4 +1,4 @@
-.PHONY: install dev-api dev-web test lint up down k8s-up k8s-down sync
+.PHONY: format install dev-api dev-web test lint up down k8s-up k8s-down sync
 install:
 	pnpm install
 	uv sync
@@ -10,6 +10,7 @@ test:
 	pnpm web:test
 	cd apps/api && uv run pytest
 lint:
+	pnpm lint:biome
 	pnpm web:lint
 	cd apps/api && uv run ruff check . && uv run ruff format --check . && uv run ty check && uv run lint-imports
 up:
@@ -23,5 +24,8 @@ k8s-up:
 	kubectl apply -k infra/k8s
 k8s-down:
 	kubectl delete -k infra/k8s
+format:
+	pnpm format
+	cd apps/api && uv run ruff check --fix . && uv run ruff format .
 sync:
 	cd apps/api && uv run cards-sync --languages en --max-sets 2

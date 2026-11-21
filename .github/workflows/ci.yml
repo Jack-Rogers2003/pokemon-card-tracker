@@ -12,6 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      - run: pnpm exec biome ci
       - run: pnpm --filter @card-tracker/web lint
       - run: pnpm --filter @card-tracker/web typecheck
       - run: pnpm --filter @card-tracker/web test
@@ -32,9 +33,29 @@ jobs:
       - run: uv run lint-imports
       - run: uv run pytest
 
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv tool run yamllint -c .yamllint.yml .
+      - name: actionlint
+        run: |
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)
+          ./actionlint -color
+      - uses: hadolint/hadolint-action@v3.1.0
+        with: { dockerfile: infra/docker/api.Dockerfile, config: .hadolint.yaml }
+      - uses: hadolint/hadolint-action@v3.1.0
+        with: { dockerfile: infra/docker/web.Dockerfile, config: .hadolint.yaml }
+      - name: kubeconform
+        run: |
+          curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz kubeconform
+          ./kubeconform -strict -summary -ignore-missing-schemas infra/k8s/*.yaml
+      - run: npx -y markdownlint-cli2
+
   docker:
     runs-on: ubuntu-latest
-    needs: [web, api]
+    needs: [web, api, quality]
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f infra/docker/api.Dockerfile -t card-tracker-api:ci .

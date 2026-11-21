@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode } from "react";
+import { type InputHTMLAttributes, type ReactNode, useId } from "react";
 
 interface Props extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
@@ -25,12 +25,18 @@ export function Field({ label, error, hint, trailing, className = "", ...rest }:
           } ${trailing ? "pr-11" : ""} ${className}`}
           {...rest}
         />
-        {trailing && <div className="absolute inset-y-0 right-0 flex items-center pr-2">{trailing}</div>}
+        {trailing && (
+          <div className="absolute inset-y-0 right-0 flex items-center pr-2">{trailing}</div>
+        )}
       </div>
       {error ? (
-        <p id={`${id}-error`} className="mt-1.5 text-sm text-red-600">{error}</p>
+        <p id={`${id}-error`} className="mt-1.5 text-sm text-red-600">
+          {error}
+        </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="mt-1.5 text-sm text-slate-500">{hint}</p>
+        <p id={`${id}-hint`} className="mt-1.5 text-sm text-slate-500">
+          {hint}
+        </p>
       ) : null}
     </div>
   );

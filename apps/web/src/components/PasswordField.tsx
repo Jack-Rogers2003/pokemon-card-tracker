@@ -1,6 +1,6 @@
-import { useState, type ComponentProps } from "react";
-import { EyeIcon, EyeOffIcon } from "./Icons";
+import { type ComponentProps, useState } from "react";
 import { Field } from "./Field";
+import { EyeIcon, EyeOffIcon } from "./Icons";
 
 type Props = Omit<ComponentProps<typeof Field>, "type" | "trailing">;
 

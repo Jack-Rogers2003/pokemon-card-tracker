@@ -1,4 +1,4 @@
-import { useState, type SyntheticEvent } from "react";
+import { type SyntheticEvent, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
@@ -42,13 +42,36 @@ export function LoginPage() {
     <AuthShell
       title="Welcome back"
       subtitle="Log in to see your collection."
-      footer={<>New here? <Link to="/register" className="font-medium text-indigo-600 hover:text-indigo-500">Create an account</Link></>}
+      footer={
+        <>
+          New here?{" "}
+          <Link to="/register" className="font-medium text-indigo-600 hover:text-indigo-500">
+            Create an account
+          </Link>
+        </>
+      }
     >
       <form onSubmit={(e) => void submit(e)} className="space-y-5">
         <FormError message={error} />
-        <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
-        <PasswordField label="Password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-        <Button type="submit" size="lg" loading={loading} className="w-full">Log in</Button>
+        <Field
+          label="Email"
+          type="email"
+          autoComplete="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@example.com"
+        />
+        <PasswordField
+          label="Password"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        <Button type="submit" size="lg" loading={loading} className="w-full">
+          Log in
+        </Button>
       </form>
     </AuthShell>
   );

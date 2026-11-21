@@ -1,0 +1,46 @@
+# Install once: `uv tool install pre-commit && pre-commit install`
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-yaml
+        args: [--allow-multiple-documents]
+      - id: check-merge-conflict
+      - id: check-added-large-files
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.6
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.7
+    hooks:
+      - id: actionlint
+  - repo: local
+    hooks:
+      - id: biome
+        name: biome
+        entry: pnpm exec biome check --write --no-errors-on-unmatched
+        language: system
+        files: ^(apps/web/|[^/]+\.json$)
+        pass_filenames: true
+      - id: eslint
+        name: eslint
+        entry: pnpm --filter @card-tracker/web lint
+        language: system
+        files: ^apps/web/.*\.(ts|tsx)$
+        pass_filenames: false
+      - id: ty
+        name: ty
+        entry: uv run --directory apps/api ty check
+        language: system
+        files: ^apps/api/.*\.py$
+        pass_filenames: false
+      - id: yamllint
+        name: yamllint
+        entry: yamllint -c .yamllint.yml
+        language: system
+        types: [yaml]
