@@ -1,4 +1,5 @@
 from collections.abc import Iterable
+from datetime import datetime
 from typing import Protocol
 
 from cardtracker.domain.models import Card, SetRef
@@ -14,6 +15,20 @@ class TokenIssuer(Protocol):
     def issue(self, user_id: str) -> str: ...
 
     def verify(self, token: str) -> str | None: ...
+
+
+class RefreshSessionStore(Protocol):
+    def add(self, token_hash: str, user_id: str, expires_at: datetime) -> None: ...
+
+    def rotate(
+        self,
+        token_hash: str,
+        replacement_hash: str,
+        now: datetime,
+        expires_at: datetime,
+    ) -> str | None: ...
+
+    def revoke(self, token_hash: str, now: datetime) -> None: ...
 
 
 class CardSource(Protocol):

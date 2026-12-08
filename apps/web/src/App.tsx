@@ -9,8 +9,9 @@ import { RegisterPage } from "./pages/RegisterPage";
 import { WelcomePage } from "./pages/WelcomePage";
 
 function RequireAuth({ children }: { children: ReactNode }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isReady } = useAuth();
   const location = useLocation();
+  if (!isReady) return <p className="p-8 text-center">Checking your session…</p>;
   return isAuthenticated ? (
     children
   ) : (

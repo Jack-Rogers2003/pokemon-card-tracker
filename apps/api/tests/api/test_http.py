@@ -1,3 +1,6 @@
+import os
+from collections.abc import Iterator
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, insert
@@ -9,10 +12,16 @@ from cardtracker.config import Settings
 
 
 @pytest.fixture
-def client(tmp_path) -> TestClient:
-    engine = create_engine(
-        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+def client(tmp_path) -> Iterator[TestClient]:
+    database_url = os.environ.get("API_TEST_DATABASE_URL")
+    engine = (
+        create_engine(database_url, pool_pre_ping=True)
+        if database_url
+        else create_engine(
+            "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+        )
     )
+    Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     with engine.begin() as conn:
         conn.execute(
@@ -26,12 +35,22 @@ def client(tmp_path) -> TestClient:
                 "number": "4",
             },
         )
-    settings = Settings(jwt_secret="test", local_image_dir=str(tmp_path / "img"))
-    return TestClient(create_app(settings, engine))
+    settings = Settings(
+        jwt_secret="test-secret-key-that-is-at-least-32-bytes-long",
+        local_image_dir=str(tmp_path / "img"),
+    )
+    try:
+        with TestClient(create_app(settings, engine)) as test_client:
+            yield test_client
+    finally:
+        Base.metadata.drop_all(engine)
+        engine.dispose()
 
 
 def test_health(client: TestClient) -> None:
     assert client.get("/health").json() == {"status": "ok"}
+    assert client.get("/health/ready").json() == {"status": "ok"}
+    assert client.get("/health/live").json() == {"status": "ok"}
 
 
 def test_cards_listing(client: TestClient) -> None:
@@ -71,3 +90,46 @@ def test_duplicate_register_conflicts(client: TestClient) -> None:
     assert client.post("/auth/register", json=body).status_code == 201
     assert client.post("/auth/register", json=body).status_code == 409
     assert client.post("/auth/login", json={**body, "password": "wrongwrong"}).status_code == 401
+
+
+def test_refresh_tokens_rotate_and_replay_revokes_session(client: TestClient) -> None:
+    origin = {"Origin": "http://localhost:5173"}
+    response = client.post(
+        "/auth/register",
+        json={"email": "refresh@example.com", "password": "password123"},
+    )
+    assert response.status_code == 201
+    assert "httponly" in response.headers["set-cookie"].lower()
+    original = client.cookies.get("refresh_token")
+
+    refreshed = client.post("/auth/refresh", headers=origin)
+    assert refreshed.status_code == 200
+    assert refreshed.json()["email"] == "refresh@example.com"
+    rotated = client.cookies.get("refresh_token")
+    assert rotated != original
+
+    replay = client.post("/auth/refresh", headers=origin, cookies={"refresh_token": original})
+    assert replay.status_code == 401
+    assert client.post("/auth/refresh", headers=origin).status_code == 401
+
+
+def test_collection_is_private_to_each_user(client: TestClient) -> None:
+    alice = client.post(
+        "/auth/register", json={"email": "alice@example.com", "password": "password123"}
+    ).json()["access_token"]
+    bob = client.post(
+        "/auth/register", json={"email": "bob@example.com", "password": "password123"}
+    ).json()["access_token"]
+    alice_headers = {"Authorization": f"Bearer {alice}"}
+    bob_headers = {"Authorization": f"Bearer {bob}"}
+
+    assert (
+        client.put(
+            "/collection/en:base1-4",
+            json={"status": "have"},
+            headers=alice_headers,
+        ).status_code
+        == 204
+    )
+    assert client.get("/collection", headers=bob_headers).json() == []
+    assert client.get("/collection/cards", headers=bob_headers).json() == []

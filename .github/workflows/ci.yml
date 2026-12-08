@@ -21,6 +21,22 @@ jobs:
 
   api:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: cards
+          POSTGRES_PASSWORD: cards
+          POSTGRES_DB: cards_test
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U cards -d cards_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      API_TEST_DATABASE_URL: postgresql+psycopg://cards:cards@localhost:5432/cards_test
+      CARDS_DATABASE_URL: postgresql+psycopg://cards:cards@localhost:5432/cards_test
     defaults: { run: { working-directory: apps/api } }
     steps:
       - uses: actions/checkout@v7
@@ -31,7 +47,37 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run ty check
       - run: uv run lint-imports
+      - run: uv run alembic upgrade head
       - run: uv run pytest
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: cards
+          POSTGRES_PASSWORD: cards
+          POSTGRES_DB: cards
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U cards -d cards"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      CARDS_DATABASE_URL: postgresql+psycopg://cards:cards@localhost:5432/cards
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: pnpm }
+      - uses: astral-sh/setup-uv@v7
+        with: { enable-cache: true }
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --locked
+      - run: pnpm --filter @card-tracker/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @card-tracker/web test:e2e
 
   quality:
     runs-on: ubuntu-latest

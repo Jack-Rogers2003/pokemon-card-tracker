@@ -23,8 +23,16 @@ spec:
             - { name: CARDS_CORS_ORIGINS, value: '["http://localhost:8080"]' }
             - { name: CARDS_LOCAL_IMAGE_DIR, value: /data/images }
           ports: [{ containerPort: 8000 }]
+          startupProbe:
+            httpGet: { path: /health/live, port: 8000 }
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet: { path: /health/live, port: 8000 }
+            periodSeconds: 10
           readinessProbe:
-            httpGet: { path: /health, port: 8000 }
+            httpGet: { path: /health/ready, port: 8000 }
+            periodSeconds: 5
           volumeMounts: [{ name: images, mountPath: /data/images }]
       volumes:
         - { name: images, emptyDir: {} }

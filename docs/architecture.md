@@ -13,18 +13,36 @@ Rules are enforced in CI by import-linter (`uv run lint-imports`): layers only i
 
 Keep simple CRUD thin; use ports where there is a real seam to swap (TCGdex, image store, later the matcher).
 
+## System overview
+
+```mermaid
+flowchart LR
+  Browser[React SPA on Cloudflare Pages] -->|HTTPS JSON, short-lived bearer token| API[FastAPI on Render]
+  API -->|SQLAlchemy, Alembic| DB[(Neon Postgres)]
+  API -->|catalog sync| TCGdex[TCGdex API]
+  Sync[One-off cards-sync job] -->|WebP thumbnails| R2[(Cloudflare R2)]
+  Sync -->|upsert catalog| DB
+  Browser -->|thumbnails and high-resolution zoom URLs| R2
+```
+
 ## Deployment (free tier)
 
 - Web: Cloudflare Pages, build `pnpm --filter @card-tracker/web build`, output `apps/web/dist`; set `VITE_API_URL` and `VITE_IMAGE_BASE_URL`.
-- API: Render free web service from `infra/docker/api.Dockerfile` (migrations run on start). Set `CARDS_DATABASE_URL`, `CARDS_JWT_SECRET`, `CARDS_CORS_ORIGINS`, and the `CARDS_R2_*` variables.
+- API: Render web service from `infra/docker/api.Dockerfile`. The image starts the API without running migrations; configure the Render start command to run `alembic upgrade head` before Uvicorn for a single free instance, or use the platform's release command when available. Do not run that startup migration concurrently across scaled instances. Set `CARDS_DATABASE_URL`, a random `CARDS_JWT_SECRET`, `CARDS_CORS_ORIGINS`, `CARDS_REFRESH_COOKIE_SECURE=true`, `CARDS_REFRESH_COOKIE_SAMESITE=lax` for custom domains under the same registrable domain, and the `CARDS_R2_*` variables.
 - Database: Neon free Postgres (use a `postgresql+psycopg://` URL).
 - Images: Cloudflare R2 bucket with public access; `VITE_IMAGE_BASE_URL` is its public URL.
-- Cold starts: Render and Neon both idle out. `keep-warm.yml` pings `/health` (set repo variable `API_URL`); `/health` does not touch the database, so Neon can still suspend.
-- Card sync: run `cards-sync` once locally against production env vars, then the weekly `sync-cards.yml` picks up new sets. Add repo secrets `DATABASE_URL`, `R2_ENDPOINT_URL`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`.
+- Auth domains: configure the Pages site and API on subdomains of the same registrable domain (for example, `cards.example.com` and `api.example.com`) and list the exact frontend origin in `CARDS_CORS_ORIGINS`. Browsers may block third-party cookies when using the default Pages and Render hostnames even with `SameSite=None`; use a same-origin proxy if custom domains are unavailable.
+- Cold starts: Render's free service can sleep after inactivity, so its first request may be slow. `/health/live` is process liveness and `/health/ready` checks Postgres; the UI has a wake-up loading state. No keep-warm workflow is configured.
+- Card sync: run `cards-sync` or the Compose sync profile manually when you choose to refresh the catalog. No scheduled sync workflow or production sync secrets are configured. Work commits one set at a time, so rerunning safely resumes after an interruption.
+- Data rights: the UI attributes TCGdex, but attribution is not a license grant. Confirm TCGdex and card-art redistribution terms before public deployment; retain the upstream URL and document provenance for all imported metadata and images.
 
 ## Scanner (later)
 
 Add a `Matcher` port in `application/ports.py`, a CLIP adapter under `adapters/outbound`, and keep the index file in R2.
+
+## Decision records
+
+See [architecture and hosting](decisions/0001-architecture-and-hosting.md), [browser authentication](decisions/0002-browser-authentication.md), and [card data provenance](decisions/0003-card-data-provenance.md).
 
 ## Code quality
 

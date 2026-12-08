@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import type { Card } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import { Button } from "../components/Button";
 import { SearchIcon } from "../components/Icons";
 import { CardGrid, CardGridSkeleton } from "../features/cards/CardGrid";
 import { CardModal } from "../features/cards/CardModal";
@@ -20,13 +21,22 @@ export const LANGUAGES: Record<string, string> = {
 
 export function BrowsePage() {
   const { isAuthenticated } = useAuth();
-  const [language, setLanguage] = useState("en");
-  const [search, setSearch] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const language = searchParams.get("language") ?? "en";
+  const search = searchParams.get("q") ?? "";
   const [selected, setSelected] = useState<Card | null>(null);
   const query = useDebounced(search.trim());
 
-  const { cards, isLoading, isError, isFetching, isFetchingNextPage, hasNextPage, fetchNextPage } =
-    useCards(language, query);
+  const {
+    cards,
+    isLoading,
+    isError,
+    isFetching,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+    refetch,
+  } = useCards(language, query);
   const { statuses, counts, setStatus } = useCollection();
 
   return (
@@ -53,7 +63,12 @@ export function BrowsePage() {
           <input
             type="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              const next = new URLSearchParams(searchParams);
+              if (e.target.value) next.set("q", e.target.value);
+              else next.delete("q");
+              setSearchParams(next, { replace: true });
+            }}
             placeholder="Search by card name…"
             aria-label="Search cards"
             className="h-11 w-full rounded-lg bg-white pr-3 pl-10 shadow-sm ring-1 ring-slate-300 ring-inset placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
@@ -62,7 +77,12 @@ export function BrowsePage() {
         <select
           aria-label="Language"
           value={language}
-          onChange={(e) => setLanguage(e.target.value)}
+          onChange={(e) => {
+            const next = new URLSearchParams(searchParams);
+            if (e.target.value === "en") next.delete("language");
+            else next.set("language", e.target.value);
+            setSearchParams(next, { replace: true });
+          }}
           className="h-11 rounded-lg bg-white px-3 shadow-sm ring-1 ring-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
         >
           {Object.entries(LANGUAGES).map(([code, name]) => (
@@ -85,9 +105,17 @@ export function BrowsePage() {
             </p>
           </>
         ) : isError ? (
-          <p role="alert" className="py-20 text-center text-slate-600">
-            Could not load cards. Try again in a moment.
-          </p>
+          <div role="alert" className="py-20 text-center text-slate-600">
+            <p>Could not load cards. The server may be waking up.</p>
+            <Button
+              variant="secondary"
+              className="mt-4"
+              loading={isFetching}
+              onClick={() => void refetch()}
+            >
+              {isFetching ? "Retrying…" : "Try again"}
+            </Button>
+          </div>
         ) : cards.length === 0 ? (
           <div className="py-20 text-center">
             <p className="text-lg font-medium">No cards found</p>
