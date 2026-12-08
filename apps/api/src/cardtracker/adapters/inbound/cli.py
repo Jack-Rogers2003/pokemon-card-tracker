@@ -30,6 +30,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--languages", default="en", help="comma separated, e.g. en,ja,fr")
     parser.add_argument("--max-sets", type=int, default=None)
+    parser.add_argument("--dry-run", action="store_true", help="list work without writing data")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
 
@@ -42,8 +43,9 @@ def main() -> None:
             PillowThumbnailer(),
             SqlCardRepository(session),
         )
-        total = service.run(args.languages.split(","), args.max_sets)
-    print(f"synced {total} cards")
+        total = service.run(args.languages.split(","), args.max_sets, dry_run=args.dry_run)
+    verb = "would sync" if args.dry_run else "synced"
+    print(f"{verb} {total} cards")
 
 
 if __name__ == "__main__":

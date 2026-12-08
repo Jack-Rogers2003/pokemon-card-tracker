@@ -1,9 +1,16 @@
 from collections.abc import Sequence
+from datetime import UTC, datetime
+from uuid import uuid4
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from cardtracker.adapters.outbound.persistence.models import CardRow, CollectionEntryRow, UserRow
+from cardtracker.adapters.outbound.persistence.models import (
+    CardRow,
+    CollectionEntryRow,
+    RefreshTokenRow,
+    UserRow,
+)
 from cardtracker.domain.models import Card, CardStatus, CollectionItem, User
 
 
@@ -91,8 +98,84 @@ class SqlUserRepository:
         row = self._s.scalar(select(UserRow).where(UserRow.email == email))
         return User(row.id, row.email, row.password_hash) if row else None
 
+    def get_by_id(self, user_id: str) -> User | None:
+        row = self._s.get(UserRow, user_id)
+        return User(row.id, row.email, row.password_hash) if row else None
+
     def add(self, user: User) -> None:
         self._s.add(UserRow(id=user.id, email=user.email, password_hash=user.password_hash))
+        self._s.commit()
+
+
+class SqlRefreshSessionRepository:
+    def __init__(self, session: Session) -> None:
+        self._s = session
+
+    def add(self, token_hash: str, user_id: str, expires_at: datetime) -> None:
+        self._s.add(
+            RefreshTokenRow(
+                token_hash=token_hash,
+                family_id=str(uuid4()),
+                user_id=user_id,
+                expires_at=expires_at,
+            )
+        )
+        self._s.commit()
+
+    def rotate(
+        self,
+        token_hash: str,
+        replacement_hash: str,
+        now: datetime,
+        expires_at: datetime,
+    ) -> str | None:
+        row = self._s.scalar(
+            select(RefreshTokenRow)
+            .where(RefreshTokenRow.token_hash == token_hash)
+            .with_for_update()
+        )
+        if row is None:
+            return None
+        expires_at_utc = row.expires_at
+        if expires_at_utc.tzinfo is None:
+            expires_at_utc = expires_at_utc.replace(tzinfo=UTC)
+        if row.revoked_at is not None or expires_at_utc <= now:
+            self._s.execute(
+                update(RefreshTokenRow)
+                .where(
+                    RefreshTokenRow.family_id == row.family_id,
+                    RefreshTokenRow.revoked_at.is_(None),
+                )
+                .values(revoked_at=now)
+            )
+            self._s.commit()
+            return None
+        row.revoked_at = now
+        row.replaced_by_hash = replacement_hash
+        self._s.add(
+            RefreshTokenRow(
+                token_hash=replacement_hash,
+                family_id=row.family_id,
+                user_id=row.user_id,
+                expires_at=expires_at,
+            )
+        )
+        user_id = row.user_id
+        self._s.commit()
+        return user_id
+
+    def revoke(self, token_hash: str, now: datetime) -> None:
+        row = self._s.get(RefreshTokenRow, token_hash)
+        if row is None:
+            return
+        self._s.execute(
+            update(RefreshTokenRow)
+            .where(
+                RefreshTokenRow.family_id == row.family_id,
+                RefreshTokenRow.revoked_at.is_(None),
+            )
+            .values(revoked_at=now)
+        )
         self._s.commit()
 
 

@@ -18,4 +18,6 @@ Prerequisites: Node 22 + pnpm, Python 3.12 + [uv](https://docs.astral.sh/uv/), D
 - Kubernetes (minikube): [docs/kubernetes.md](docs/kubernetes.md)
 - Architecture and deployment: [docs/architecture.md](docs/architecture.md)
 
-Common tasks: `make install`, `make test`, `make lint`, `make up`.
+Common tasks: `make install`, `make test`, `make test-e2e`, `make lint`, `make up`.
+
+Browse works without an account, so a deployed instance can be explored without shared demo credentials. To try collection tracking, register a personal account. See [operations and demo notes](docs/operations.md) for deployment settings, data sync, and troubleshooting.

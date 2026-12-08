@@ -1,0 +1,15 @@
+# Run after Postgres is ready and before deploying a new API schema.
+apiVersion: batch/v1
+kind: Job
+metadata: { name: schema-migrate, namespace: card-tracker }
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: card-tracker-api:dev
+          imagePullPolicy: Never
+          command: ["alembic", "upgrade", "head"]
+          envFrom: [{ secretRef: { name: card-tracker } }]

@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 import pytest
 
 from cardtracker.application.auth import AuthService
@@ -39,10 +41,17 @@ class FakeTokens:
 
 
 class FakeCards:
-    def __init__(self, cards: list[Card] | None = None) -> None:
+    def __init__(self, cards: Sequence[Card] | None = None) -> None:
         self.cards = {c.id: c for c in cards or []}
 
-    def list(self, language, set_id, query, limit, offset):
+    def list(
+        self,
+        language: str | None,
+        set_id: str | None,
+        query: str | None,
+        limit: int,
+        offset: int,
+    ) -> Sequence[Card]:
         return list(self.cards.values())[offset : offset + limit]
 
     def get(self, card_id: str) -> Card | None:
@@ -130,3 +139,76 @@ def test_sync_stores_thumbnail_and_sets_image_path() -> None:
     assert SyncService(Source(), images, Thumbs(), cards).run(["en"]) == 1
     assert images.stored == {"cards/en/base1-4.webp": b"thumb"}
     assert cards.cards["en:base1-4"].image_path == "cards/en/base1-4.webp"
+
+
+def test_sync_dry_run_does_not_write_images_or_cards() -> None:
+    class Source:
+        def list_sets(self, language: str) -> list[SetRef]:
+            return [SetRef("base1", "Base")]
+
+        def list_cards(self, language: str, set_id: str):
+            yield CARD
+
+        def download(self, url: str) -> bytes:
+            raise AssertionError("dry-run must not download images")
+
+    class Images:
+        def exists(self, key: str) -> bool:
+            raise AssertionError("dry-run must not inspect image storage")
+
+        def put(self, key: str, data: bytes, content_type: str) -> None:
+            raise AssertionError("dry-run must not write image storage")
+
+    class Thumbs:
+        def thumbnail(self, data: bytes, width: int) -> bytes:
+            raise AssertionError("dry-run must not resize images")
+
+    cards = FakeCards()
+    service = SyncService(Source(), Images(), Thumbs(), cards)
+
+    assert service.run(["en"], dry_run=True) == 1
+    assert cards.cards == {}
+
+
+def test_sync_preserves_existing_image_path_when_source_has_no_image() -> None:
+    class Source:
+        def list_sets(self, language: str) -> list[SetRef]:
+            return [SetRef("base1", "Base")]
+
+        def list_cards(self, language: str, set_id: str):
+            yield Card(
+                CARD.id,
+                CARD.external_id,
+                CARD.language,
+                CARD.set_id,
+                CARD.name,
+                CARD.number,
+            )
+
+        def download(self, url: str) -> bytes:
+            raise AssertionError("no image URL should be downloaded")
+
+    class Images:
+        def exists(self, key: str) -> bool:
+            return False
+
+        def put(self, key: str, data: bytes, content_type: str) -> None:
+            raise AssertionError("no image should be written")
+
+    class Thumbs:
+        def thumbnail(self, data: bytes, width: int) -> bytes:
+            raise AssertionError("no image should be resized")
+
+    existing = Card(
+        CARD.id,
+        CARD.external_id,
+        CARD.language,
+        CARD.set_id,
+        CARD.name,
+        CARD.number,
+        "cards/en/base1-4.webp",
+    )
+    cards = FakeCards([existing])
+
+    assert SyncService(Source(), Images(), Thumbs(), cards).run(["en"]) == 1
+    assert cards.cards[CARD.id].image_path == existing.image_path

@@ -1,4 +1,4 @@
-.PHONY: format install dev-api dev-web test lint up down k8s-up k8s-down sync
+.PHONY: format install dev-api dev-web web-storybook test test-e2e lint up down k8s-up k8s-down k8s-migrate sync
 install:
 	pnpm install
 	uv sync
@@ -6,6 +6,10 @@ dev-api:
 	cd apps/api && uv run alembic upgrade head && uv run uvicorn cardtracker.adapters.inbound.http.app:create_app --reload --factory
 dev-web:
 	pnpm web:dev
+web-storybook:
+	pnpm web:storybook
+test-e2e:
+	pnpm --filter @card-tracker/web test:e2e
 test:
 	pnpm web:test
 	cd apps/api && uv run pytest
@@ -22,6 +26,12 @@ k8s-up:
 	docker build -f infra/docker/web.Dockerfile -t card-tracker-web:dev .
 	minikube image load card-tracker-api:dev card-tracker-web:dev
 	kubectl apply -k infra/k8s
+	kubectl wait --for=condition=ready pod -l app=postgres -n card-tracker --timeout=180s
+	$(MAKE) k8s-migrate
+k8s-migrate:
+	kubectl delete job schema-migrate -n card-tracker --ignore-not-found
+	kubectl apply -f infra/k8s/migration-job.yaml
+	kubectl wait --for=condition=complete job/schema-migrate -n card-tracker --timeout=180s
 k8s-down:
 	kubectl delete -k infra/k8s
 format:

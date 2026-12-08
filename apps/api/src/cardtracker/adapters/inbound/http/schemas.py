@@ -10,6 +10,7 @@ class Credentials(BaseModel):
 
 class TokenOut(BaseModel):
     access_token: str
+    email: EmailStr
     token_type: str = "bearer"  # noqa: S105
 
 

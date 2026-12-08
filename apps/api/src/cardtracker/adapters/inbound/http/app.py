@@ -2,22 +2,24 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine, create_engine, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from cardtracker.adapters.inbound.http import schemas
 from cardtracker.adapters.outbound.persistence.repositories import (
     SqlCardRepository,
     SqlCollectionRepository,
+    SqlRefreshSessionRepository,
     SqlUserRepository,
 )
 from cardtracker.adapters.outbound.security import Argon2Hasher, JwtTokenIssuer
-from cardtracker.application.auth import AuthService
+from cardtracker.application.auth import AuthService, RefreshSessionService
 from cardtracker.application.cards import CardService
 from cardtracker.application.collection import CollectionService
 from cardtracker.config import Settings
@@ -48,6 +50,13 @@ def get_auth(request: Request, session: SessionDep) -> AuthService:
     return AuthService(SqlUserRepository(session), Argon2Hasher(), _tokens(request))
 
 
+def get_refresh_sessions(request: Request, session: SessionDep) -> RefreshSessionService:
+    settings: Settings = request.app.state.settings
+    return RefreshSessionService(
+        SqlRefreshSessionRepository(session), settings.refresh_token_ttl_days
+    )
+
+
 def get_cards(session: SessionDep) -> CardService:
     return CardService(SqlCardRepository(session))
 
@@ -70,18 +79,110 @@ router = APIRouter()
 
 
 @router.get("/health")
-def health() -> dict[str, str]:
+def health(session: SessionDep) -> dict[str, str]:
+    return _check_database(session)
+
+
+@router.get("/health/ready")
+def readiness(session: SessionDep) -> dict[str, str]:
+    return _check_database(session)
+
+
+@router.get("/health/live")
+def liveness() -> dict[str, str]:
     return {"status": "ok"}
 
 
+def _check_database(session: Session) -> dict[str, str]:
+    try:
+        session.execute(select(1))
+    except SQLAlchemyError:
+        raise HTTPException(status_code=503, detail="Database unavailable") from None
+    return {"status": "ok"}
+
+
+def _set_refresh_cookie(response: Response, request: Request, token: str) -> None:
+    settings: Settings = request.app.state.settings
+    response.set_cookie(
+        "refresh_token",
+        token,
+        max_age=settings.refresh_token_ttl_days * 24 * 60 * 60,
+        httponly=True,
+        secure=settings.refresh_cookie_secure,
+        samesite=settings.refresh_cookie_samesite,
+        path="/auth",
+    )
+
+
 @router.post("/auth/register", status_code=201)
-def register(body: schemas.Credentials, auth: Annotated[AuthService, Depends(get_auth)]):
-    return schemas.TokenOut(access_token=auth.register(body.email, body.password))
+def register(
+    body: schemas.Credentials,
+    request: Request,
+    response: Response,
+    auth: Annotated[AuthService, Depends(get_auth)],
+    sessions: Annotated[RefreshSessionService, Depends(get_refresh_sessions)],
+):
+    access_token = auth.register(body.email, body.password)
+    user_id = _tokens(request).verify(access_token)
+    if user_id is None:
+        raise HTTPException(status_code=500, detail="Could not create session")
+    _set_refresh_cookie(response, request, sessions.create(user_id))
+    return schemas.TokenOut(access_token=access_token, email=body.email)
 
 
 @router.post("/auth/login")
-def login(body: schemas.Credentials, auth: Annotated[AuthService, Depends(get_auth)]):
-    return schemas.TokenOut(access_token=auth.login(body.email, body.password))
+def login(
+    body: schemas.Credentials,
+    request: Request,
+    response: Response,
+    auth: Annotated[AuthService, Depends(get_auth)],
+    sessions: Annotated[RefreshSessionService, Depends(get_refresh_sessions)],
+):
+    access_token = auth.login(body.email, body.password)
+    user_id = _tokens(request).verify(access_token)
+    if user_id is None:
+        raise HTTPException(status_code=500, detail="Could not create session")
+    _set_refresh_cookie(response, request, sessions.create(user_id))
+    return schemas.TokenOut(access_token=access_token, email=body.email)
+
+
+def _check_browser_origin(request: Request) -> None:
+    settings: Settings = request.app.state.settings
+    if request.headers.get("origin") not in settings.cors_origins:
+        raise HTTPException(status_code=403, detail="Origin not allowed")
+
+
+@router.post("/auth/refresh", response_model=schemas.TokenOut)
+def refresh(
+    request: Request,
+    response: Response,
+    sessions: Annotated[RefreshSessionService, Depends(get_refresh_sessions)],
+    session: SessionDep,
+):
+    _check_browser_origin(request)
+    token = request.cookies.get("refresh_token")
+    result = sessions.rotate(token) if token else None
+    if result is None:
+        raise HTTPException(status_code=401, detail="Refresh session expired")
+    user_id, replacement = result
+    user = SqlUserRepository(session).get_by_id(user_id)
+    if user is None:
+        raise HTTPException(status_code=401, detail="Refresh session expired")
+    _set_refresh_cookie(response, request, replacement)
+    return schemas.TokenOut(access_token=_tokens(request).issue(user_id), email=user.email)
+
+
+@router.post("/auth/logout", status_code=204)
+def logout(
+    request: Request,
+    response: Response,
+    sessions: Annotated[RefreshSessionService, Depends(get_refresh_sessions)],
+) -> None:
+    _check_browser_origin(request)
+    token = request.cookies.get("refresh_token")
+    if token:
+        sessions.revoke(token)
+    response.delete_cookie("refresh_token", path="/auth")
 
 
 @router.get("/cards", response_model=list[schemas.CardOut])
@@ -140,6 +241,7 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
         allow_origins=settings.cors_origins,
         allow_methods=["*"],
         allow_headers=["*"],
+        allow_credentials=True,
     )
 
     @app.exception_handler(EmailAlreadyRegisteredError)

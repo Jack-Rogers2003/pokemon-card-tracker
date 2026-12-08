@@ -12,14 +12,23 @@ services:
       retries: 10
     ports: ["5432:5432"]
 
+  migrate:
+    build: { context: ., dockerfile: infra/docker/api.Dockerfile }
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      CARDS_DATABASE_URL: postgresql+psycopg://cards:cards@db:5432/cards
+    depends_on: { db: { condition: service_healthy } }
+
   api:
     build: { context: ., dockerfile: infra/docker/api.Dockerfile }
     environment:
       CARDS_DATABASE_URL: postgresql+psycopg://cards:cards@db:5432/cards
       CARDS_JWT_SECRET: dev-only-change-me
+      CARDS_CORS_ORIGINS: '["http://localhost:5173", "http://localhost:8080"]'
+      CARDS_REFRESH_COOKIE_SECURE: "false"
       CARDS_LOCAL_IMAGE_DIR: /data/images
     volumes: ["./data/images:/data/images"]
-    depends_on: { db: { condition: service_healthy } }
+    depends_on: { migrate: { condition: service_completed_successfully } }
     ports: ["8000:8000"]
 
   web:

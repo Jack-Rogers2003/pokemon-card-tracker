@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 import { CardTile } from "./CardTile";
 
 const meta = {
@@ -31,3 +31,28 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const Owned: Story = { args: { status: "have" } };
 export const Wanted: Story = { args: { status: "want" } };
+export const LongName: Story = {
+  args: {
+    card: {
+      id: "en:demo-1",
+      language: "en",
+      set_id: "demo",
+      name: "Pikachu with a Very Long Card Name",
+      number: "001/198",
+      image_path: null,
+      image_hires_url: null,
+    },
+  },
+};
+export const MarkAsOwned: Story = {
+  play: async ({ args, canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Have" }));
+    await expect(args.onStatusChange).toHaveBeenCalledWith("have");
+  },
+};
+export const OpenDetails: Story = {
+  play: async ({ args, canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "View Charizard" }));
+    await expect(args.onOpen).toHaveBeenCalled();
+  },
+};
