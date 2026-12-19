@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 
 from cardtracker.domain.errors import CardNotFoundError
-from cardtracker.domain.models import CardStatus, CollectionItem
+from cardtracker.domain.models import CardStatus, CollectionItem, SetProgress
 from cardtracker.domain.ports import CardRepository, CollectionRepository
 
 
@@ -20,3 +20,6 @@ class CollectionService:
 
     def list_items(self, user_id: str, status: CardStatus | None) -> Sequence[CollectionItem]:
         return self._collection.list_items(user_id, status)
+
+    def list_progress(self, user_id: str) -> Sequence[SetProgress]:
+        return self._collection.list_progress(user_id)

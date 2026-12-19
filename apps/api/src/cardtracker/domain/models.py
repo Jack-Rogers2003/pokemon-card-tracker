@@ -26,6 +26,15 @@ class CollectionItem:
 
 
 @dataclass(frozen=True, slots=True)
+class SetProgress:
+    language: str
+    set_id: str
+    total: int
+    have: int
+    want: int
+
+
+@dataclass(frozen=True, slots=True)
 class User:
     id: str
     email: str

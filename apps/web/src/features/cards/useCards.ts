@@ -25,6 +25,15 @@ export function useCollectionCards(status: CardStatus) {
   });
 }
 
+export function useCollectionProgress() {
+  const { isAuthenticated } = useAuth();
+  return useQuery({
+    queryKey: ["collection", "progress"],
+    queryFn: api.listCollectionProgress,
+    enabled: isAuthenticated,
+  });
+}
+
 /** Status map plus a setter that sends logged-out users to the login page. */
 export function useCollection() {
   const { isAuthenticated, logout } = useAuth();

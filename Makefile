@@ -1,4 +1,4 @@
-.PHONY: format install dev-api dev-web web-storybook test test-e2e lint up down k8s-up k8s-down k8s-migrate sync
+.PHONY: format install dev-api dev-web web-storybook test test-e2e lint up down k8s-up k8s-down k8s-migrate sync sync-images
 install:
 	pnpm install
 	uv sync
@@ -39,3 +39,5 @@ format:
 	cd apps/api && uv run ruff check --fix . && uv run ruff format .
 sync:
 	cd apps/api && uv run cards-sync --languages en --max-sets 2
+sync-images:
+	cd apps/api && uv run cards-sync --languages en --max-sets 2 --download-images

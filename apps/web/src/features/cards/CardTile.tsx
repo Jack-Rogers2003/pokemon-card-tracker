@@ -44,6 +44,9 @@ function StatusButton({
 
 export function CardTile({ card, status, onStatusChange, onOpen }: Props) {
   const toggle = (option: CardStatus) => () => onStatusChange(status === option ? null : option);
+  const imageUrl =
+    card.image_hires_url?.replace(/\/high\.webp$/, "/low.webp") ??
+    (card.image_path ? `${IMAGE_BASE_URL}/${card.image_path}` : null);
   return (
     <article className="flex h-full flex-col gap-2 p-2">
       <button
@@ -53,9 +56,9 @@ export function CardTile({ card, status, onStatusChange, onOpen }: Props) {
         className="relative block overflow-hidden rounded-xl bg-slate-200 shadow-sm ring-1 ring-slate-900/10 transition duration-200 hover:-translate-y-1 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         <div className="aspect-[5/7]">
-          {card.image_path ? (
+          {imageUrl ? (
             <img
-              src={`${IMAGE_BASE_URL}/${card.image_path}`}
+              src={imageUrl}
               alt=""
               loading="lazy"
               decoding="async"

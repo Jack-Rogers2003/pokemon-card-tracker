@@ -35,3 +35,11 @@ class StatusIn(BaseModel):
 class CollectionEntryOut(BaseModel):
     card_id: str
     status: CardStatus
+
+
+class SetProgressOut(BaseModel):
+    language: str
+    set_id: str
+    total: int
+    have: int
+    want: int

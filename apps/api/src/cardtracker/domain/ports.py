@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from typing import Protocol
 
-from cardtracker.domain.models import Card, CardStatus, CollectionItem, User
+from cardtracker.domain.models import Card, CardStatus, CollectionItem, SetProgress, User
 
 
 class CardRepository(Protocol):
@@ -20,6 +20,8 @@ class CollectionRepository(Protocol):
     def list_for_user(self, user_id: str) -> dict[str, CardStatus]: ...
 
     def list_items(self, user_id: str, status: CardStatus | None) -> Sequence[CollectionItem]: ...
+
+    def list_progress(self, user_id: str) -> Sequence[SetProgress]: ...
 
 
 class UserRepository(Protocol):
