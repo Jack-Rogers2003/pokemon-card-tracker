@@ -26,7 +26,13 @@ class SyncService:
         self._thumbs = thumbnailer
         self._cards = cards
 
-    def run(self, languages: list[str], max_sets: int | None = None, dry_run: bool = False) -> int:
+    def run(
+        self,
+        languages: list[str],
+        max_sets: int | None = None,
+        dry_run: bool = False,
+        include_images: bool = False,
+    ) -> int:
         if max_sets is not None and max_sets < 1:
             raise ValueError("max_sets must be greater than zero")
         total = 0
@@ -38,7 +44,10 @@ class SyncService:
                     batch_size = len(cards)
                     log.info("would sync %s/%s (%d cards)", language, set_ref.id, batch_size)
                 else:
-                    batch = [self._ingest(card) for card in cards]
+                    batch = [
+                        self._ingest(card) if include_images else replace(card, image_path=None)
+                        for card in cards
+                    ]
                     self._cards.upsert_many(batch)
                     batch_size = len(batch)
                     log.info("synced %s/%s (%d cards)", language, set_ref.id, batch_size)

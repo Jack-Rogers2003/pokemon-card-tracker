@@ -1,4 +1,4 @@
-"""`cards-sync`: download cards/images from TCGdex into our own DB and image store."""
+"""`cards-sync`: import TCGdex card metadata; image downloads are opt-in."""
 
 import argparse
 import logging
@@ -31,6 +31,11 @@ def main() -> None:
     parser.add_argument("--languages", default="en", help="comma separated, e.g. en,ja,fr")
     parser.add_argument("--max-sets", type=int, default=None)
     parser.add_argument("--dry-run", action="store_true", help="list work without writing data")
+    parser.add_argument(
+        "--download-images",
+        action="store_true",
+        help="download card art after confirming redistribution rights",
+    )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
 
@@ -43,7 +48,12 @@ def main() -> None:
             PillowThumbnailer(),
             SqlCardRepository(session),
         )
-        total = service.run(args.languages.split(","), args.max_sets, dry_run=args.dry_run)
+        total = service.run(
+            args.languages.split(","),
+            args.max_sets,
+            dry_run=args.dry_run,
+            include_images=args.download_images,
+        )
     verb = "would sync" if args.dry_run else "synced"
     print(f"{verb} {total} cards")
 

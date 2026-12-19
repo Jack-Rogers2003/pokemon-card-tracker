@@ -220,6 +220,14 @@ def list_collection_cards(
     ]
 
 
+@router.get("/collection/progress", response_model=list[schemas.SetProgressOut])
+def collection_progress(
+    user_id: Annotated[str, Depends(current_user_id)],
+    service: Annotated[CollectionService, Depends(get_collection)],
+):
+    return [asdict(progress) for progress in service.list_progress(user_id)]
+
+
 @router.put("/collection/{card_id}", status_code=204)
 def set_status(
     card_id: str,

@@ -65,6 +65,7 @@ def test_card_search(client: TestClient) -> None:
 
 def test_collection_flow(client: TestClient) -> None:
     assert client.get("/collection").status_code == 401
+    assert client.get("/collection/progress").status_code == 401
     token = client.post(
         "/auth/register", json={"email": "a@example.com", "password": "password123"}
     ).json()["access_token"]
@@ -79,6 +80,9 @@ def test_collection_flow(client: TestClient) -> None:
     cards = client.get("/collection/cards", params={"status": "have"}, headers=headers).json()
     assert [(c["name"], c["status"]) for c in cards] == [("Charizard", "have")]
     assert client.get("/collection/cards", params={"status": "want"}, headers=headers).json() == []
+    assert client.get("/collection/progress", headers=headers).json() == [
+        {"language": "en", "set_id": "base1", "total": 1, "have": 1, "want": 0}
+    ]
     assert (
         client.put("/collection/missing", json={"status": "want"}, headers=headers).status_code
         == 404
@@ -108,7 +112,8 @@ def test_refresh_tokens_rotate_and_replay_revokes_session(client: TestClient) ->
     rotated = client.cookies.get("refresh_token")
     assert rotated != original
 
-    replay = client.post("/auth/refresh", headers=origin, cookies={"refresh_token": original})
+    client.cookies.set("refresh_token", original)
+    replay = client.post("/auth/refresh", headers=origin)
     assert replay.status_code == 401
     assert client.post("/auth/refresh", headers=origin).status_code == 401
 
@@ -133,3 +138,6 @@ def test_collection_is_private_to_each_user(client: TestClient) -> None:
     )
     assert client.get("/collection", headers=bob_headers).json() == []
     assert client.get("/collection/cards", headers=bob_headers).json() == []
+    assert client.get("/collection/progress", headers=bob_headers).json() == [
+        {"language": "en", "set_id": "base1", "total": 1, "have": 0, "want": 0}
+    ]

@@ -77,6 +77,9 @@ class FakeCollection:
     def list_items(self, user_id, status):
         return []
 
+    def list_progress(self, user_id):
+        return []
+
 
 CARD = Card(
     id="en:base1-4",
@@ -108,7 +111,7 @@ def test_collection_requires_known_card() -> None:
         svc.set_status("u1", "nope", CardStatus.WANT)
 
 
-def test_sync_stores_thumbnail_and_sets_image_path() -> None:
+def test_sync_downloads_thumbnail_only_when_explicitly_enabled() -> None:
     class Source:
         def list_sets(self, language: str) -> list[SetRef]:
             return [SetRef("base1", "Base")]
@@ -136,9 +139,46 @@ def test_sync_stores_thumbnail_and_sets_image_path() -> None:
             return b"thumb"
 
     images, cards = Images(), FakeCards()
-    assert SyncService(Source(), images, Thumbs(), cards).run(["en"]) == 1
+    assert SyncService(Source(), images, Thumbs(), cards).run(["en"], include_images=True) == 1
     assert images.stored == {"cards/en/base1-4.webp": b"thumb"}
     assert cards.cards["en:base1-4"].image_path == "cards/en/base1-4.webp"
+
+
+def test_sync_does_not_download_images_by_default() -> None:
+    class Source:
+        def list_sets(self, language: str) -> list[SetRef]:
+            return [SetRef("base1", "Base")]
+
+        def list_cards(self, language: str, set_id: str):
+            yield Card(
+                CARD.id,
+                CARD.external_id,
+                CARD.language,
+                CARD.set_id,
+                CARD.name,
+                CARD.number,
+                "cards/en/base1-4.webp",
+                "https://assets.tcgdex.net/en/base1/4/high.webp",
+            )
+
+        def download(self, url: str) -> bytes:
+            raise AssertionError("card art downloads are opt-in")
+
+    class Images:
+        def exists(self, key: str) -> bool:
+            raise AssertionError("card art storage is not consulted by default")
+
+        def put(self, key: str, data: bytes, content_type: str) -> None:
+            raise AssertionError("card art is not stored by default")
+
+    class Thumbs:
+        def thumbnail(self, data: bytes, width: int) -> bytes:
+            raise AssertionError("card art is not resized by default")
+
+    cards = FakeCards()
+    assert SyncService(Source(), Images(), Thumbs(), cards).run(["en"]) == 1
+    assert cards.cards[CARD.id].image_path is None
+    assert cards.cards[CARD.id].image_hires_url == "https://assets.tcgdex.net/en/base1/4/high.webp"
 
 
 def test_sync_dry_run_does_not_write_images_or_cards() -> None:
@@ -210,5 +250,5 @@ def test_sync_preserves_existing_image_path_when_source_has_no_image() -> None:
     )
     cards = FakeCards([existing])
 
-    assert SyncService(Source(), Images(), Thumbs(), cards).run(["en"]) == 1
+    assert SyncService(Source(), Images(), Thumbs(), cards).run(["en"], include_images=True) == 1
     assert cards.cards[CARD.id].image_path == existing.image_path

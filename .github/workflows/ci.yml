@@ -10,8 +10,13 @@ jobs:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
-        with: { node-version: 22, cache: pnpm }
+        with: { node-version: 26, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      - uses: astral-sh/setup-uv@v7
+        with: { enable-cache: true, python-version: "3.15" }
+      - run: uv sync --locked
+      - run: pnpm api:types
+      - run: git diff --exit-code -- apps/api/openapi.json apps/web/src/api/schema.d.ts
       - run: pnpm exec biome ci
       - run: pnpm --filter @card-tracker/web lint
       - run: pnpm --filter @card-tracker/web typecheck
@@ -20,6 +25,10 @@ jobs:
       - run: pnpm --filter @card-tracker/web build-storybook
 
   api:
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13", "3.14", "3.15"]
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -41,7 +50,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
-        with: { enable-cache: true }
+        with: { enable-cache: true, python-version: "${{ matrix.python-version }}" }
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
@@ -71,9 +80,9 @@ jobs:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
-        with: { node-version: 22, cache: pnpm }
+        with: { node-version: 26, cache: pnpm }
       - uses: astral-sh/setup-uv@v7
-        with: { enable-cache: true }
+        with: { enable-cache: true, python-version: "3.15" }
       - run: pnpm install --frozen-lockfile
       - run: uv sync --locked
       - run: pnpm --filter @card-tracker/web exec playwright install --with-deps chromium

@@ -1,24 +1,13 @@
+import type { components } from "./schema";
+
 export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 export const IMAGE_BASE_URL = import.meta.env.VITE_IMAGE_BASE_URL ?? `${API_URL}/images`;
 
-export type CardStatus = "have" | "want";
-
-export interface Card {
-  id: string;
-  language: string;
-  set_id: string;
-  name: string;
-  number: string;
-  image_path: string | null;
-  image_hires_url: string | null;
-}
-
-export interface CollectionEntry {
-  card_id: string;
-  status: CardStatus;
-}
-
-export type CollectionCard = Card & { status: CardStatus };
+export type CardStatus = components["schemas"]["CardStatus"];
+export type Card = components["schemas"]["CardOut"];
+export type CollectionEntry = components["schemas"]["CollectionEntryOut"];
+export type CollectionCard = components["schemas"]["CollectionCardOut"];
+export type CollectionProgress = components["schemas"]["SetProgressOut"];
 
 let accessToken: string | null = null;
 
@@ -41,10 +30,7 @@ export class ApiError extends Error {
   }
 }
 
-interface SessionResponse {
-  access_token: string;
-  email: string;
-}
+type SessionResponse = components["schemas"]["TokenOut"];
 
 let refreshInFlight: Promise<SessionResponse> | null = null;
 
@@ -92,6 +78,7 @@ export const api = {
   listCollection: () => request<CollectionEntry[]>("/collection"),
   listCollectionCards: (status: CardStatus) =>
     request<CollectionCard[]>(`/collection/cards?status=${status}`),
+  listCollectionProgress: () => request<CollectionProgress[]>("/collection/progress"),
   setStatus: (cardId: string, status: CardStatus | null) =>
     request<undefined>(`/collection/${encodeURIComponent(cardId)}`, {
       method: "PUT",

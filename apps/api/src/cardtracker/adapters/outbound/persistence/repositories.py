@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from sqlalchemy import select, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session
 
 from cardtracker.adapters.outbound.persistence.models import (
@@ -11,7 +11,7 @@ from cardtracker.adapters.outbound.persistence.models import (
     RefreshTokenRow,
     UserRow,
 )
-from cardtracker.domain.models import Card, CardStatus, CollectionItem, User
+from cardtracker.domain.models import Card, CardStatus, CollectionItem, SetProgress, User
 
 
 def _to_card(row: CardRow) -> Card:
@@ -88,6 +88,34 @@ class SqlCollectionRepository:
 
     def list_items(self, user_id: str, status: CardStatus | None) -> Sequence[CollectionItem]:
         return _collection_items(self._s, user_id, status)
+
+    def list_progress(self, user_id: str) -> Sequence[SetProgress]:
+        have_count = func.sum(
+            case((CollectionEntryRow.status == CardStatus.HAVE.value, 1), else_=0)
+        )
+        want_count = func.sum(
+            case((CollectionEntryRow.status == CardStatus.WANT.value, 1), else_=0)
+        )
+        rows = self._s.execute(
+            select(
+                CardRow.language,
+                CardRow.set_id,
+                func.count(CardRow.id),
+                have_count,
+                want_count,
+            )
+            .outerjoin(
+                CollectionEntryRow,
+                (CollectionEntryRow.card_id == CardRow.id)
+                & (CollectionEntryRow.user_id == user_id),
+            )
+            .group_by(CardRow.language, CardRow.set_id)
+            .order_by(CardRow.language, CardRow.set_id)
+        )
+        return [
+            SetProgress(language, set_id, total, have or 0, want or 0)
+            for language, set_id, total, have, want in rows
+        ]
 
 
 class SqlUserRepository:

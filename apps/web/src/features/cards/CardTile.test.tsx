@@ -33,4 +33,16 @@ describe("CardTile", () => {
     await userEvent.click(screen.getByRole("button", { name: "View Charizard" }));
     expect(onOpen).toHaveBeenCalled();
   });
+
+  it("uses the upstream thumbnail URL without copying card art", () => {
+    render(
+      <CardTile
+        card={{ ...card, image_hires_url: "https://assets.tcgdex.net/en/base1/4/high.webp" }}
+        onStatusChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("presentation").getAttribute("src")).toBe(
+      "https://assets.tcgdex.net/en/base1/4/low.webp",
+    );
+  });
 });
