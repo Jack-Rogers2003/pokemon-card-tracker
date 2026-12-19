@@ -4,11 +4,11 @@ version = "0.1.0"
 description = "Card tracker API (FastAPI, hexagonal)"
 requires-python = ">=3.12"
 dependencies = [
-  "fastapi>=0.115",
-  "uvicorn[standard]>=0.55.0",
+  "fastapi>=0.166.0",
+  "uvicorn[standard]>=0.58.0",
   "sqlalchemy>=2.0",
   "alembic>=1.13",
-  "psycopg[binary]>=3.3.9",
+  "psycopg[binary]>=3.3.10",
   "pydantic-settings>=2.4",
   "email-validator>=2.2",
   "pyjwt>=2.9",
