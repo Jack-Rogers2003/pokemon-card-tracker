@@ -17,8 +17,6 @@ Prerequisites: Node 26 + pnpm, Python 3.15 + [uv](https://docs.astral.sh/uv/), D
 - Docker Compose: [docs/docker.md](docs/docker.md)
 - Kubernetes (minikube): [docs/kubernetes.md](docs/kubernetes.md)
 - Architecture and deployment: [docs/architecture.md](docs/architecture.md)
-- Decisions: [hosting](docs/decisions/0001-architecture-and-hosting.md), [browser auth](docs/decisions/0002-browser-authentication.md), [data provenance](docs/decisions/0003-card-data-provenance.md)
-- API contract generation: `pnpm api:types`
 
 Common tasks: `make install`, `make test`, `make test-e2e`, `make lint`, `make up`.
 
