@@ -2,6 +2,9 @@
 
 Pokémon card collection tracker: multi-language card browsing, have/want lists, and per-set collection progress. A scanner is a future extension.
 
+<img width="2560" height="1330" alt="image" src="https://github.com/user-attachments/assets/4a9512d9-b573-4032-8d15-9fe959885477" />
+
+
 | Part | Stack |
 |---|---|
 | `apps/web` | React, Vite, TypeScript, Tailwind, TanStack Query + Virtual, Storybook, Vitest |
