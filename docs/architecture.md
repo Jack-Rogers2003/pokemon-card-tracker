@@ -40,10 +40,6 @@ flowchart LR
 
 Add a `Matcher` port in `application/ports.py`, a CLIP adapter under `adapters/outbound`, and keep the index file in R2.
 
-## Decision records
-
-See [architecture and hosting](decisions/0001-architecture-and-hosting.md), [browser authentication](decisions/0002-browser-authentication.md), and [card data provenance](decisions/0003-card-data-provenance.md).
-
 ## Runtime support
 
 The web workspace uses Node 26. The API declares Python `>=3.12`; CI tests Python 3.12, 3.13, 3.14, and 3.15. Ruff and `ty` target Python 3.12 so checks continue to enforce compatibility with the declared floor.
